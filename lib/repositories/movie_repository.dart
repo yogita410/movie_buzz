@@ -6,6 +6,8 @@ import '../services/database_service.dart';
 
 abstract class MovieRepository {
   Future<List<Movie>> getTrendingMovies({int page = 1, bool forceRefresh = false});
+  Future<List<Movie>> getTrendingMoviesDay({int page = 1, bool forceRefresh = false});
+  Future<List<Movie>> getTrendingMoviesWeek({int page = 1, bool forceRefresh = false});
   Future<List<Movie>> getNowPlayingMovies({int page = 1, bool forceRefresh = false});
   Future<List<Movie>> searchMovies(String query, {int page = 1});
   Future<Movie?> getMovieDetails(int movieId);
@@ -38,7 +40,7 @@ class MovieRepositoryImpl implements MovieRepository {
       final isCacheExpired = await _databaseService.isCacheExpired();
       
       if (isConnected && (forceRefresh || isCacheExpired || page > 1)) {
-        final response = await _apiService.getTrendingMovies(
+        final response = await _apiService.getTrendingMoviesDay(
           'en-US',
           page,
         );
@@ -59,6 +61,7 @@ class MovieRepositoryImpl implements MovieRepository {
         await _databaseService.insertMovies(
           moviesWithBookmarks,
           isTrending: true,
+          isTrendingDay: true,
         );
         
         return moviesWithBookmarks;
@@ -69,6 +72,86 @@ class MovieRepositoryImpl implements MovieRepository {
     } catch (e) {
       debugPrint('Error fetching trending movies: $e');
       return await _databaseService.getTrendingMovies();
+    }
+  }
+
+  @override
+  Future<List<Movie>> getTrendingMoviesDay({int page = 1, bool forceRefresh = false}) async {
+    try {
+      final isConnected = await _isConnected();
+      final isCacheExpired = await _databaseService.isCacheExpired();
+      
+      if (isConnected && (forceRefresh || isCacheExpired || page > 1)) {
+        final response = await _apiService.getTrendingMoviesDay(
+          'en-US',
+          page,
+        );
+        
+        if (page == 1 && (forceRefresh || isCacheExpired)) {
+          await _databaseService.clearTrendingDayCache();
+        }
+
+        // Update bookmark status for movies from API
+        final moviesWithBookmarks = <Movie>[];
+        for (final movie in response.results) {
+          final isBookmarked = await _databaseService.isMovieBookmarked(movie.id);
+          moviesWithBookmarks.add(movie.copyWith(isBookmarked: isBookmarked));
+        }
+
+        // Store with trending day flag
+        await _databaseService.insertMovies(
+          moviesWithBookmarks,
+          isTrendingDay: true,
+        );
+        
+        return moviesWithBookmarks;
+      } else {
+        // Return from local database
+        return await _databaseService.getTrendingDayMovies();
+      }
+    } catch (e) {
+      debugPrint('Error fetching trending day movies: $e');
+      return await _databaseService.getTrendingDayMovies();
+    }
+  }
+
+  @override
+  Future<List<Movie>> getTrendingMoviesWeek({int page = 1, bool forceRefresh = false}) async {
+    try {
+      final isConnected = await _isConnected();
+      final isCacheExpired = await _databaseService.isCacheExpired();
+      
+      if (isConnected && (forceRefresh || isCacheExpired || page > 1)) {
+        final response = await _apiService.getTrendingMoviesWeek(
+          'en-US',
+          page,
+        );
+        
+        if (page == 1 && (forceRefresh || isCacheExpired)) {
+          await _databaseService.clearTrendingWeekCache();
+        }
+        
+        // Update bookmark status for movies from API
+        final moviesWithBookmarks = <Movie>[];
+        for (final movie in response.results) {
+          final isBookmarked = await _databaseService.isMovieBookmarked(movie.id);
+          moviesWithBookmarks.add(movie.copyWith(isBookmarked: isBookmarked));
+        }
+        
+        // Store with trending week flag
+        await _databaseService.insertMovies(
+          moviesWithBookmarks,
+          isTrendingWeek: true,
+        );
+        
+        return moviesWithBookmarks;
+      } else {
+        // Return from local database
+        return await _databaseService.getTrendingWeekMovies();
+      }
+    } catch (e) {
+      debugPrint('Error fetching trending week movies: $e');
+      return await _databaseService.getTrendingWeekMovies();
     }
   }
 

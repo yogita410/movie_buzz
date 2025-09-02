@@ -6,14 +6,14 @@ part 'movie.g.dart';
 @JsonSerializable()
 class Movie {
   final int id;
-  final String title;
-  final String overview;
+  final String? title;
+  final String? overview;
   @JsonKey(name: 'poster_path')
   final String? posterPath;
   @JsonKey(name: 'backdrop_path')
   final String? backdropPath;
   @JsonKey(name: 'release_date')
-  final String releaseDate;
+  final String? releaseDate;
   @JsonKey(name: 'vote_average')
   final double voteAverage;
   @JsonKey(name: 'vote_count')
@@ -26,7 +26,6 @@ class Movie {
   final String? originalLanguage;
   final bool adult;
   final double popularity;
-  final bool video;
   final String? tagline;
   final int? runtime;
   final bool isBookmarked;
@@ -45,7 +44,6 @@ class Movie {
     this.originalLanguage,
     required this.adult,
     required this.popularity,
-    required this.video,
     this.tagline,
     this.runtime,
     this.isBookmarked = false,
@@ -68,7 +66,6 @@ class Movie {
     String? originalLanguage,
     bool? adult,
     double? popularity,
-    bool? video,
     String? tagline,
     int? runtime,
     bool? isBookmarked,
@@ -87,7 +84,6 @@ class Movie {
       originalLanguage: originalLanguage ?? this.originalLanguage,
       adult: adult ?? this.adult,
       popularity: popularity ?? this.popularity,
-      video: video ?? this.video,
       tagline: tagline ?? this.tagline,
       runtime: runtime ?? this.runtime,
       isBookmarked: isBookmarked ?? this.isBookmarked,
@@ -109,7 +105,6 @@ class Movie {
       'original_language': originalLanguage,
       'adult': adult ? 1 : 0,
       'popularity': popularity,
-      'video': video ? 1 : 0,
       'tagline': tagline,
       'runtime': runtime,
       'is_bookmarked': isBookmarked ? 1 : 0,
@@ -131,7 +126,6 @@ class Movie {
       originalLanguage: map['original_language'],
       adult: map['adult'] == 1,
       popularity: map['popularity'].toDouble(),
-      video: map['video'] == 1,
       tagline: map['tagline'],
       runtime: map['runtime'],
       isBookmarked: map['is_bookmarked'] == 1,

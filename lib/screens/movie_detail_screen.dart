@@ -149,7 +149,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      movie.title,
+                                      movie.title??"",
                                       style: const TextStyle(
                                         color: AppColors.white,
                                         fontSize: 24,
@@ -225,8 +225,8 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            movie.overview.isNotEmpty
-                                ? movie.overview
+                            movie.overview!=null && movie.overview.toString().isNotEmpty
+                                ? movie.overview??""
                                 : 'No overview available.',
                             style: const TextStyle(
                               color: AppColors.lightGrey,

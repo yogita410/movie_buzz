@@ -10,8 +10,14 @@ part "movie_api_service.g.dart";
 abstract class MovieApiService {
   factory MovieApiService(Dio dio, {String baseUrl}) = _MovieApiService;
 
-  @GET(ApiConstants.trendingMovies)
-  Future<MovieResponse> getTrendingMovies(
+  @GET(ApiConstants.trendingMoviesDay)
+  Future<MovieResponse> getTrendingMoviesDay(
+    @Query("language") String language,
+    @Query("page") int page,
+  );
+
+  @GET(ApiConstants.trendingMoviesWeek)
+  Future<MovieResponse> getTrendingMoviesWeek(
     @Query("language") String language,
     @Query("page") int page,
   );

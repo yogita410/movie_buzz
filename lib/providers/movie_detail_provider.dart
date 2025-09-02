@@ -61,7 +61,7 @@ class MovieDetailProvider extends ChangeNotifier {
       final currentMovie = (_movie as Success<Movie>).data;
 
       try {
-        final shareText = _deepLinkService.generateShareText(currentMovie.id, currentMovie.title, currentMovie.overview, currentMovie.voteAverage);
+        final shareText = _deepLinkService.generateShareText(currentMovie.id, currentMovie.title??"", currentMovie.overview??"", currentMovie.voteAverage);
         await Share.share(shareText);
       } catch (e) {
         print('Error sharing movie: $e');

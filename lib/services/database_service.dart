@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/response/movie.dart';
-import '../models/response/movie.dart';
 
 class DatabaseService {
   static final DatabaseService _instance = DatabaseService._internal();
@@ -21,8 +20,9 @@ class DatabaseService {
     String path = join(await getDatabasesPath(), 'movie_buzz.db');
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
   }
 
@@ -30,11 +30,11 @@ class DatabaseService {
     await db.execute('''
       CREATE TABLE movies(
         id INTEGER PRIMARY KEY,
-        title TEXT NOT NULL,
-        overview TEXT NOT NULL,
+        title TEXT,
+        overview TEXT,
         poster_path TEXT,
         backdrop_path TEXT,
-        release_date TEXT NOT NULL,
+        release_date TEXT ,
         vote_average REAL NOT NULL,
         vote_count INTEGER NOT NULL,
         genre_ids TEXT NOT NULL,
@@ -47,6 +47,8 @@ class DatabaseService {
         runtime INTEGER,
         is_bookmarked INTEGER NOT NULL DEFAULT 0,
         is_trending INTEGER NOT NULL DEFAULT 0,
+        is_trending_day INTEGER NOT NULL DEFAULT 0,
+        is_trending_week INTEGER NOT NULL DEFAULT 0,
         is_now_playing INTEGER NOT NULL DEFAULT 0,
         last_updated INTEGER NOT NULL
       )
@@ -62,10 +64,19 @@ class DatabaseService {
     ''');
   }
 
-  Future<int> insertMovie(Movie movie, {bool isTrending = false, bool isNowPlaying = false}) async {
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE movies ADD COLUMN is_trending_day INTEGER NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE movies ADD COLUMN is_trending_week INTEGER NOT NULL DEFAULT 0');
+    }
+  }
+
+  Future<int> insertMovie(Movie movie, {bool isTrending = false, bool isTrendingDay = false, bool isTrendingWeek = false, bool isNowPlaying = false}) async {
     final db = await database;
     final movieMap = movie.toDbMap();
     movieMap['is_trending'] = isTrending ? 1 : 0;
+    movieMap['is_trending_day'] = isTrendingDay ? 1 : 0;
+    movieMap['is_trending_week'] = isTrendingWeek ? 1 : 0;
     movieMap['is_now_playing'] = isNowPlaying ? 1 : 0;
     movieMap['last_updated'] = DateTime.now().millisecondsSinceEpoch;
     
@@ -76,13 +87,15 @@ class DatabaseService {
     );
   }
 
-  Future<int> insertMovies(List<Movie> movies, {bool isTrending = false, bool isNowPlaying = false}) async {
+  Future<int> insertMovies(List<Movie> movies, {bool isTrending = false, bool isTrendingDay = false, bool isTrendingWeek = false, bool isNowPlaying = false}) async {
     final db = await database;
     final batch = db.batch();
     
     for (final movie in movies) {
       final movieMap = movie.toDbMap();
       movieMap['is_trending'] = isTrending ? 1 : 0;
+      movieMap['is_trending_day'] = isTrendingDay ? 1 : 0;
+      movieMap['is_trending_week'] = isTrendingWeek ? 1 : 0;
       movieMap['is_now_playing'] = isNowPlaying ? 1 : 0;
       movieMap['last_updated'] = DateTime.now().millisecondsSinceEpoch;
       
@@ -101,7 +114,31 @@ class DatabaseService {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
       'movies',
-      where: 'is_trending = ?',
+      where: 'is_trending = ? OR is_trending_day = ? OR is_trending_week = ?',
+      whereArgs: [1, 1, 1],
+      orderBy: 'last_updated DESC',
+    );
+
+    return List.generate(maps.length, (i) => Movie.fromDbMap(maps[i]));
+  }
+
+  Future<List<Movie>> getTrendingDayMovies() async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'movies',
+      where: 'is_trending_day = ?',
+      whereArgs: [1],
+      orderBy: 'last_updated DESC',
+    );
+    print(maps.toString());
+    return List.generate(maps.length, (i) => Movie.fromDbMap(maps[i]));
+  }
+
+  Future<List<Movie>> getTrendingWeekMovies() async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'movies',
+      where: 'is_trending_week = ?',
       whereArgs: [1],
       orderBy: 'last_updated DESC',
     );
@@ -215,6 +252,26 @@ class DatabaseService {
       await db.delete('movies');
       await db.delete('bookmarks');
     }
+  }
+
+  Future<void> clearTrendingDayCache() async {
+    final db = await database;
+    await db.update(
+      'movies',
+      {'is_trending_day': 0},
+      where: 'is_trending_day = ? AND is_bookmarked = ?',
+      whereArgs: [1, 0],
+    );
+  }
+
+  Future<void> clearTrendingWeekCache() async {
+    final db = await database;
+    await db.update(
+      'movies',
+      {'is_trending_week': 0},
+      where: 'is_trending_week = ? AND is_bookmarked = ?',
+      whereArgs: [1, 0],
+    );
   }
 
   Future<bool> isCacheExpired({int maxAgeHours = 24}) async {

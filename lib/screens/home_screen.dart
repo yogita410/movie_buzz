@@ -69,20 +69,27 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text(
-              'Trending Movies',
-              style: TextStyle(
-                color: AppColors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Trending Movies',
+                  style: TextStyle(
+                    color: AppColors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildTrendingTabs(),
+              ],
             ),
           ),
           Consumer<HomeProvider>(
-            builder: (context, viewModel, child) {
-              final trendingState = viewModel.trendingMovies;
+            builder: (context, provider, child) {
+              final trendingState = provider.trendingMovies;
               if (trendingState is Loading) {
                 return const MovieListShimmer();
               } else if (trendingState is Success) {
@@ -92,19 +99,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: movies.length + (viewModel.trendingHasMorePages ? 1 : 0),
+                    itemCount: movies.length + (provider.trendingHasMorePages ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == movies.length) {
                         return _buildLoadMoreCard(
-                          isLoading: viewModel.isLoadingMoreTrending,
-                          onTap: () => viewModel.loadMoreTrendingMovies(),
+                          isLoading: provider.isLoadingMoreTrending,
+                          onTap: () => provider.loadMoreTrendingMovies(),
                         );
                       }
                       final movie = movies[index];
                       return MovieCard(
                         movie: movie,
                         onTap: () => _navigateToMovieDetail(movie.id),
-                        onBookmarkTap: () => viewModel.toggleBookmark(movie),
+                        onBookmarkTap: () => provider.toggleBookmark(movie),
                       );
                     },
                   ),
@@ -138,8 +145,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           Consumer<HomeProvider>(
-            builder: (context, viewModel, child) {
-              final nowPlayingState = viewModel.nowPlayingMovies;
+            builder: (context, provider, child) {
+              final nowPlayingState = provider.nowPlayingMovies;
               if (nowPlayingState is Loading) {
                 return const MovieListShimmer();
               } else if (nowPlayingState is Success) {
@@ -149,19 +156,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: movies.length + (viewModel.nowPlayingHasMorePages ? 1 : 0),
+                    itemCount: movies.length + (provider.nowPlayingHasMorePages ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == movies.length) {
                         return _buildLoadMoreCard(
-                          isLoading: viewModel.isLoadingMoreNowPlaying,
-                          onTap: () => viewModel.loadMoreNowPlayingMovies(),
+                          isLoading: provider.isLoadingMoreNowPlaying,
+                          onTap: () => provider.loadMoreNowPlayingMovies(),
                         );
                       }
                       final movie = movies[index];
                       return MovieCard(
                         movie: movie,
                         onTap: () => _navigateToMovieDetail(movie.id),
-                        onBookmarkTap: () => viewModel.toggleBookmark(movie),
+                        onBookmarkTap: () => provider.toggleBookmark(movie),
                       );
                     },
                   ),
@@ -269,6 +276,70 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildTrendingTabs() {
+    return Consumer<HomeProvider>(
+      builder: (context, provider, child) {
+        return Container(
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.secondary,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => provider.switchTrendingTab(0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: provider.selectedTrendingTab == 0 
+                        ? AppColors.accent 
+                        : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      'Day',
+                      style: TextStyle(
+                        color: provider.selectedTrendingTab == 0 
+                          ? AppColors.white 
+                          : AppColors.grey,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => provider.switchTrendingTab(1),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: provider.selectedTrendingTab == 1 
+                        ? AppColors.accent 
+                        : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      'Week',
+                      style: TextStyle(
+                        color: provider.selectedTrendingTab == 1 
+                          ? AppColors.white 
+                          : AppColors.grey,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

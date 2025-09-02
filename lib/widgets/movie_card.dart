@@ -85,7 +85,7 @@ class MovieCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      movie.title,
+                      movie.title??"",
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 14,

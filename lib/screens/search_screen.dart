@@ -65,8 +65,8 @@ class _SearchScreenState extends State<SearchScreen> {
           hintStyle: const TextStyle(color: AppColors.grey),
           prefixIcon: const Icon(Icons.search, color: AppColors.grey),
           suffixIcon: Consumer<SearchProvider>(
-            builder: (context, viewModel, child) {
-              if (viewModel.currentQuery.isNotEmpty) {
+            builder: (context, provider, child) {
+              if (provider.currentQuery.isNotEmpty) {
                 return IconButton(
                   icon: const Icon(Icons.clear, color: AppColors.grey),
                   onPressed: () {
@@ -75,7 +75,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   },
                 );
               }
-              return viewModel.isSearching
+              return provider.isSearching
                   ? const Padding(
                       padding: EdgeInsets.all(12),
                       child: SizedBox(

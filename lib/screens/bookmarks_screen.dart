@@ -36,8 +36,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           slivers: [
             _buildAppBar(),
             Consumer<BookmarksProvider>(
-              builder: (context, viewModel, child) {
-                final bookmarksState = viewModel.bookmarkedMovies;
+              builder: (context, provider, child) {
+                final bookmarksState = provider.bookmarkedMovies;
                 if (bookmarksState is Loading) {
                   return _buildLoadingSliverWidget();
                 } else if (bookmarksState is Success) {
@@ -118,22 +118,6 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accent,
-              ),
-              onPressed: () {
-                // Navigate back to home or search
-                final tabController = DefaultTabController.of(context);
-                if (tabController != null) {
-                  tabController.animateTo(0); // Navigate to home tab
-                }
-              },
-              child: const Text(
-                'Explore Movies',
-                style: TextStyle(color: AppColors.white),
-              ),
-            ),
           ],
         ),
       ),

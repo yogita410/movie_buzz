@@ -40,8 +40,8 @@ class DioClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          // Add Bearer token to all requests
-        //  options.headers['Authorization'] = 'Bearer ${ApiConstants.bearerToken}';
+          // Add API key as query parameter for TMDB API
+          options.queryParameters['api_key'] = ApiConstants.apiKey;
           handler.next(options);
         },
         onError: (error, handler) {
